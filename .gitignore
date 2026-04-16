@@ -1,0 +1,19 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Logs
+*.log
+
+# Test images (keep fruit2.jpg but ignore bulk image dumps)
+*.bmp
+
+# Node (if ever used)
+node_modules/

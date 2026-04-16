@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fruit Quality Inspector — AI Dashboard</title>
+  <meta name="description" content="AI-powered fruit quality inspection dashboard using YOLO detection, CNN classification, and real-time webcam analysis."/>
+  <link rel="stylesheet" href="style.css"/>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+
+  <!-- ══════════════════════════════════════
+       SIDEBAR
+  ══════════════════════════════════════ -->
+  
+<!-- Mobile hamburger -->
+<button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleSidebar()" aria-label="Toggle sidebar">
+  <span></span><span></span><span></span>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon"></span>
+      <div class="logo-title">Fruit Quality Inspector</div>
+      <div class="logo-sub">AI Inspection Dashboard</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Pipeline</div>
+
+      <a href="#sec-upload"    class="nav-item active" onclick="setNav(this)">
+        <span class="nav-icon"></span> Image Upload
+        <span class="nav-badge">S1</span>
+      </a>
+      <a href="#sec-edge"      class="nav-item" onclick="setNav(this)">
+        <span class="nav-icon"></span> Edge Detection
+        <span class="nav-badge">S2</span>
+      </a>
+      <a href="#sec-segment"   class="nav-item" onclick="setNav(this)">
+        <span class="nav-icon"></span> Segmentation
+        <span class="nav-badge">S3</span>
+      </a>
+      <a href="#sec-detect"    class="nav-item" onclick="setNav(this)">
+        <span class="nav-icon"></span> Object Detection
+        <span class="nav-badge">S4</span>
+      </a>
+      <a href="#sec-train"     class="nav-item" onclick="setNav(this)">
+        <span class="nav-icon"></span> CNN Training
+        <span class="nav-badge">S5</span>
+      </a>
+      <a href="#sec-report"    class="nav-item" onclick="setNav(this)">
+        <span class="nav-icon"></span> Scene Report
+        <span class="nav-badge">S6</span>
+      </a>
+      <a href="#sec-webcam"    class="nav-item" onclick="setNav(this)">
+        <span class="nav-icon"></span> Live Webcam
+        <span class="nav-badge">S7</span>
+      </a>
+
+      <div class="nav-section-label" style="margin-top:16px;">Actions</div>
+      <a href="#" class="nav-item" onclick="runFullPipeline(event)">
+        <span class="nav-icon"></span> Run Full Pipeline
+      </a>
+      <a href="#" class="nav-item" onclick="exportCSV(event)">
+        <span class="nav-icon"></span> Export CSV Report
+      </a>
+      <a href="#" class="nav-item" onclick="saveReport(event)">
+        <span class="nav-icon"></span> Save PNG Report
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="system-status">
+        <span class="status-dot"></span>
+        <span id="sysStatus">System Ready</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════
+       MAIN CONTENT
+  ══════════════════════════════════════ -->
+  <main class="main-content">
+
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div>
+        <div class="topbar-title"> Fruit Quality Inspector</div>
+        <div class="topbar-sub" id="topbarSub">Upload an image to begin the inspection pipeline</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm" onclick="resetAll()">🔄 Reset</button>
+        <button class="btn btn-primary btn-sm" onclick="runFullPipeline(event)">⚡ Run Pipeline</button>
+      </div>
+    </div>
+
+    <!-- Pipeline Progress Tracker -->
+    <div class="pipeline" id="pipelineTracker">
+      <div class="pipeline-step active" id="pstep-1" onclick="scrollToSec('sec-upload')">
+        <span class="ps-num">S1</span>
+        <span class="ps-icon"></span>
+        Upload
+      </div>
+      <div class="pipeline-step" id="pstep-2" onclick="scrollToSec('sec-edge')">
+        <span class="ps-num">S2</span>
+        <span class="ps-icon"></span>
+        Edges
+      </div>
+      <div class="pipeline-step" id="pstep-3" onclick="scrollToSec('sec-segment')">
+        <span class="ps-num">S3</span>
+        <span class="ps-icon"></span>
+        Segment
+      </div>
+      <div class="pipeline-step" id="pstep-4" onclick="scrollToSec('sec-detect')">
+        <span class="ps-num">S4</span>
+        <span class="ps-icon"></span>
+        Detect
+      </div>
+      <div class="pipeline-step" id="pstep-5" onclick="scrollToSec('sec-train')">
+        <span class="ps-num">S5</span>
+        <span class="ps-icon"></span>
+        Train
+      </div>
+      <div class="pipeline-step" id="pstep-6" onclick="scrollToSec('sec-report')">
+        <span class="ps-num">S6</span>
+        <span class="ps-icon"></span>
+        Report
+      </div>
+      <div class="pipeline-step" id="pstep-7" onclick="scrollToSec('sec-webcam')">
+        <span class="ps-num">S7</span>
+        <span class="ps-icon"></span>
+        Webcam
+      </div>
+    </div>
+
+    <!-- ── SECTION 1: Image Upload ── -->
+    <section class="section reveal" id="sec-upload">
+      <div class="section-header">
+        <div class="section-icon section-icon-green"></div>
+        <div>
+          <div class="section-title">Image Upload & Preview</div>
+          <div class="section-sub">Snippet 1 — Load and display the fruit image</div>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+
+      <!-- Upload zone -->
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/*" onchange="loadImage(event)"/>
+        <span class="upload-icon"></span>
+        <div class="upload-title">Drag & drop your fruit image here</div>
+        <div class="upload-sub">or click to browse files</div>
+        <div class="upload-formats">
+          <span class="format-tag">.jpg</span>
+          <span class="format-tag">.jpeg</span>
+          <span class="format-tag">.png</span>
+          <span class="format-tag">.webp</span>
+          <span class="format-tag">.bmp</span>
+        </div>
+      </div>
+
+      <!-- Image info -->
+      <div id="imgInfoStrip" class="img-info-strip" style="display:none; margin-top:14px;">
+        Filename: <span id="infoFilename">—</span> &nbsp;|&nbsp;
+        Resolution: <span id="infoRes">—</span> &nbsp;|&nbsp;
+        Size: <span id="infoSize">—</span> &nbsp;|&nbsp;
+        Channels: <span id="infoCh">3 (RGB)</span>
+      </div>
+
+      <!-- Previews -->
+      <div class="grid-2" style="margin-top:20px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"> Original Image <span class="snippet-badge">BGR→RGB</span></div>
+          </div>
+          <div class="canvas-container" id="origContainer">
+            <div class="canvas-placeholder">
+              <span class="ph-icon"></span>
+              <span>No image loaded</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"> Image Histogram <span class="snippet-badge">RGB Channels</span></div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="histogramChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="fancy"/>
+
+    <!-- ── SECTION 2: Edge Detection ── -->
+    <section class="section reveal" id="sec-edge">
+      <div class="section-header">
+        <div class="section-icon section-icon-blue"></div>
+        <div>
+          <div class="section-title">Edge Detection</div>
+          <div class="section-sub">Snippet 2 — Gaussian blur → Canny edge detection</div>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title"> Detection Parameters</div>
+          <button class="btn btn-primary btn-sm" onclick="runEdgeDetection()" id="btnEdge">Run Edge Detection</button>
+        </div>
+        <div style="display:flex; gap:24px; flex-wrap:wrap;">
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Lower Threshold (threshold1): <strong id="edgeLowVal">50</strong>
+            </label>
+            <input type="range" id="edgeLow" min="10" max="200" value="50" oninput="document.getElementById('edgeLowVal').textContent=this.value" style="width:220px; accent-color:var(--accent-green);"/>
+          </div>
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Upper Threshold (threshold2): <strong id="edgeHighVal">150</strong>
+            </label>
+            <input type="range" id="edgeHigh" min="50" max="400" value="150" oninput="document.getElementById('edgeHighVal').textContent=this.value" style="width:220px; accent-color:var(--accent-green);"/>
+          </div>
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Gaussian Kernel: <strong id="kernelVal">5</strong>×<strong id="kernelVal2">5</strong>
+            </label>
+            <input type="range" id="kernelSize" min="1" max="11" step="2" value="5"
+              oninput="document.getElementById('kernelVal').textContent=this.value; document.getElementById('kernelVal2').textContent=this.value"
+              style="width:160px; accent-color:var(--accent-green);"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Original</div>
+          </div>
+          <div class="canvas-container" id="edgeOrigContainer">
+            <div class="canvas-placeholder"><span class="ph-icon"></span><span>Upload an image first</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Grayscale</div>
+          </div>
+          <div class="canvas-container" id="grayContainer">
+            <div class="canvas-placeholder"><span class="ph-icon"></span><span>Run detection first</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Canny Edges</div>
+          </div>
+          <div class="canvas-container" id="edgeContainer">
+            <div class="canvas-placeholder"><span class="ph-icon"></span><span>Run detection first</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px; display:flex; gap:12px; flex-wrap:wrap;" id="edgeStats" style="display:none;">
+        <div class="stat-card stat-blue" style="flex:1; min-width:130px; max-width:200px;" id="statEdgePx">
+          <div class="stat-value" id="edgePxCount">–</div>
+          <div class="stat-label">Edge Pixels</div>
+        </div>
+        <div class="stat-card stat-green" style="flex:1; min-width:130px; max-width:200px;">
+          <div class="stat-value" id="edgeDensity">–</div>
+          <div class="stat-label">Edge Density</div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="fancy"/>
+
+    <!-- ── SECTION 3: Segmentation ── -->
+    <section class="section reveal" id="sec-segment">
+      <div class="section-header">
+        <div class="section-icon section-icon-orange"></div>
+        <div>
+          <div class="section-title">GrabCut Segmentation</div>
+          <div class="section-sub">Snippet 3 — Foreground/background separation</div>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title"> GrabCut Parameters</div>
+          <button class="btn btn-orange btn-sm" onclick="runSegmentation()" id="btnSeg">Run Segmentation</button>
+        </div>
+        <div style="display:flex; gap:24px; flex-wrap:wrap;">
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Margin (px): <strong id="marginVal">10</strong>
+            </label>
+            <input type="range" id="segMargin" min="2" max="40" value="10" oninput="document.getElementById('marginVal').textContent=this.value" style="width:200px; accent-color:var(--accent-orange);"/>
+          </div>
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Sensitivity: <strong id="segSensVal">60</strong>%
+            </label>
+            <input type="range" id="segSens" min="10" max="95" value="60" oninput="document.getElementById('segSensVal').textContent=this.value" style="width:200px; accent-color:var(--accent-orange);"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Original</div></div>
+          <div class="canvas-container" id="segOrigContainer">
+            <div class="canvas-placeholder"><span class="ph-icon"></span><span>Upload an image first</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">GrabCut Mask</div></div>
+          <div class="canvas-container" id="maskContainer">
+            <div class="canvas-placeholder"><span class="ph-icon"></span><span>Run segmentation first</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Segmented Result</div></div>
+          <div class="canvas-container" id="segResultContainer">
+            <div class="canvas-placeholder"><span class="ph-icon"></span><span>Run segmentation first</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="seg-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#00ff88;"></div> Definite Foreground</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#4fc3f7;"></div> Probable Foreground</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#333;"></div> Background</div>
+      </div>
+    </section>
+
+    <hr class="fancy"/>
+
+    <!-- ── SECTION 4: Object Detection ── -->
+    <section class="section reveal" id="sec-detect">
+      <div class="section-header">
+        <div class="section-icon section-icon-yellow"></div>
+        <div>
+          <div class="section-title">YOLO Object Detection</div>
+          <div class="section-sub">Snippet 4 — YOLOv8s fruit detection with confidence filtering</div>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title">⚙️ Detection Config</div>
+          <button class="btn btn-primary btn-sm" onclick="runDetection()" id="btnDetect">Run Detection</button>
+        </div>
+        <div style="display:flex; gap:24px; flex-wrap:wrap; align-items:center;">
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Confidence: <strong id="confVal">25</strong>%
+            </label>
+            <input type="range" id="confThresh" min="5" max="95" value="25" oninput="document.getElementById('confVal').textContent=this.value" style="width:200px; accent-color:var(--accent-yellow);"/>
+          </div>
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              IoU Threshold: <strong id="iouVal">40</strong>%
+            </label>
+            <input type="range" id="iouThresh" min="10" max="90" value="40" oninput="document.getElementById('iouVal').textContent=this.value" style="width:200px; accent-color:var(--accent-yellow);"/>
+          </div>
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">Model</label>
+            <select id="yoloModel" style="background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border); border-radius:6px; padding:7px 12px; font-size:0.82rem;">
+              <option value="yolov8s">YOLOv8s (default)</option>
+              <option value="yolov8n">YOLOv8n (fast)</option>
+              <option value="yolov8m">YOLOv8m (accurate)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="grid-4" style="margin-bottom:20px;" id="detectStats">
+        <div class="stat-card stat-green">
+          <div class="stat-value" id="totalDetected">0</div>
+          <div class="stat-label">Total Detected</div>
+        </div>
+        <div class="stat-card stat-green">
+          <div class="stat-value" id="freshCount">0</div>
+          <div class="stat-label">Fresh 🟢</div>
+        </div>
+        <div class="stat-card stat-red">
+          <div class="stat-value" id="defectCount">0</div>
+          <div class="stat-label">Defective 🔴</div>
+        </div>
+        <div class="stat-card stat-blue">
+          <div class="stat-value" id="avgConfidence">–</div>
+          <div class="stat-label">Avg Confidence</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Original</div></div>
+          <div class="canvas-container" id="detectOrigContainer">
+            <div class="canvas-placeholder"><span class="ph-icon">🖼️</span><span>Upload an image first</span></div>
+          </div>
+        </div>
+        <div class="card card-accent-green">
+          <div class="card-header">
+            <div class="card-title"> Detection Result <span class="snippet-badge">YOLOv8s</span></div>
+          </div>
+          <div class="canvas-container" id="detectResultContainer">
+            <div class="canvas-placeholder"><span class="ph-icon"></span><span>Run detection first</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detection table -->
+      <div class="card" style="margin-top:20px;">
+        <div class="card-header">
+          <div class="card-title"> Detected Objects</div>
+        </div>
+        <div class="scrollable-x">
+          <table class="detection-table" id="detectTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Class</th>
+                <th>Status</th>
+                <th>Confidence</th>
+                <th>Bounding Box</th>
+                <th>Confidence Bar</th>
+              </tr>
+            </thead>
+            <tbody id="detectTableBody">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">No detections yet — run detection first</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <hr class="fancy"/>
+
+    <!-- ── SECTION 5: CNN Training ── -->
+    <section class="section reveal" id="sec-train">
+      <div class="section-header">
+        <div class="section-icon section-icon-purple"></div>
+        <div>
+          <div class="section-title">CNN Training — MobileNetV2</div>
+          <div class="section-sub">Snippet 5 — Transfer learning on fresh/defective fruit dataset</div>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+
+      <!-- Training metrics pills -->
+      <div class="training-metrics" id="trainingMetrics">
+        <div class="metric-pill metric-pill-green"> Dataset: Kaggle Fresh/Rotten</div>
+        <div class="metric-pill metric-pill-blue"> Model: MobileNetV2 + ImageNet</div>
+        <div class="metric-pill metric-pill-org"> Input: 96×96 RGB</div>
+        <div class="metric-pill metric-pill-green"> Split: 80/20 Train/Val</div>
+        <div class="metric-pill metric-pill-blue"> Batch: 32</div>
+        <div class="metric-pill metric-pill-org"> Epochs: 20 (EarlyStopping)</div>
+      </div>
+
+      <!-- Training controls -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title">Training Configuration</div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="resetTraining()">Reset</button>
+            <button class="btn btn-primary btn-sm" onclick="simulateTraining()" id="btnTrain">▶ Simulate Training</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:24px; flex-wrap:wrap;">
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Learning Rate: <strong id="lrVal">0.001</strong>
+            </label>
+            <select id="lrSelect" style="background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-size:0.82rem;"
+              onchange="document.getElementById('lrVal').textContent=this.value">
+              <option value="0.001">0.001</option>
+              <option value="0.0005">0.0005</option>
+              <option value="0.0001">0.0001</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Epochs: <strong id="epochsVal">20</strong>
+            </label>
+            <input type="range" id="epochSlider" min="5" max="50" value="20" oninput="document.getElementById('epochsVal').textContent=this.value" style="width:160px; accent-color: #bb86fc;"/>
+          </div>
+          <div>
+            <label style="font-size:0.78rem; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Images/Class: <strong id="imgClassVal">150</strong>
+            </label>
+            <input type="range" id="imgClassSlider" min="50" max="300" step="50" value="150" oninput="document.getElementById('imgClassVal').textContent=this.value" style="width:160px; accent-color: #bb86fc;"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dataset stats -->
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="stat-card stat-green">
+          <div class="stat-value" id="trainTotal">900</div>
+          <div class="stat-label">Total Images</div>
+          <div class="stat-sub">3 fresh + 3 defective classes</div>
+        </div>
+        <div class="stat-card stat-blue">
+          <div class="stat-value" id="trainFresh">450</div>
+          <div class="stat-label">Fresh Images</div>
+        </div>
+        <div class="stat-card stat-red">
+          <div class="stat-value" id="trainDef">450</div>
+          <div class="stat-label">Defective Images</div>
+        </div>
+        <div class="stat-card stat-orange">
+          <div class="stat-value" id="bestAcc">—</div>
+          <div class="stat-label">Best Val Accuracy</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📈 Model Accuracy</div></div>
+          <div class="chart-wrapper"><canvas id="accuracyChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">📉 Model Loss</div></div>
+          <div class="chart-wrapper"><canvas id="lossChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Training log -->
+      <div class="card" style="margin-top:20px;">
+        <div class="card-header">
+          <div class="card-title">🖥️ Training Log</div>
+          <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button>
+        </div>
+        <div class="log-box" id="trainLog">
+          <div class="log-line"><span class="log-time">00:00:00</span><span class="log-msg-info">System initialized. Ready to train.</span></div>
+          <div class="log-line"><span class="log-time">00:00:00</span><span class="log-msg-ok">MobileNetV2 base model loaded (ImageNet weights)</span></div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="fancy"/>
+
+    <!-- ── SECTION 6: Scene Report ── -->
+    <section class="section reveal" id="sec-report">
+      <div class="section-header">
+        <div class="section-icon section-icon-green">📊</div>
+        <div>
+          <div class="section-title">Scene Caption & Final Report</div>
+          <div class="section-sub">Snippet 6 — Auto-generated quality report with verdict</div>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+
+      <!-- Verdict card -->
+      <div id="verdictCard" class="verdict-card verdict-partial" style="margin-bottom:24px;">
+        <span class="verdict-emoji" id="verdictEmoji">⚪</span>
+        <div class="verdict-status" id="verdictStatus">Awaiting Analysis</div>
+        <div class="verdict-caption" id="verdictCaption">
+          Run the full pipeline to generate your quality inspection report.
+        </div>
+      </div>
+
+      <!-- Report table -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title">📋 Full Classification Report</div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="exportCSV(event)">💾 Export CSV</button>
+            <button class="btn btn-primary btn-sm" onclick="saveReport(event)">🖼️ Save Report</button>
+          </div>
+        </div>
+        <div class="scrollable-x">
+          <table class="detection-table" id="reportTable">
+            <thead>
+              <tr>
+                <th>Fruit ID</th>
+                <th>Class</th>
+                <th>Status</th>
+                <th>Confidence</th>
+                <th>Bounding Box</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="reportTableBody">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">No data — run the pipeline first</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Report Image -->
+      <div class="card card-accent-green">
+        <div class="card-header">
+          <div class="card-title">🖼️ Annotated Inspection Image</div>
+        </div>
+        <div class="canvas-container" id="reportImageContainer" style="min-height:300px;">
+          <div class="canvas-placeholder">
+            <span class="ph-icon">📊</span>
+            <span>Run the pipeline to generate the report image</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="fancy"/>
+
+    <!-- ── SECTION 7: Webcam ── -->
+    <section class="section reveal" id="sec-webcam">
+      <div class="section-header">
+        <div class="section-icon section-icon-red">🎥</div>
+        <div>
+          <div class="section-title">Real-Time Webcam Inspection</div>
+          <div class="section-sub">Snippet 7 — Live fruit detection via browser camera</div>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+
+      <!-- Webcam stats -->
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="stat-card">
+          <div class="stat-value" id="camFPS" style="color:var(--accent-blue);">–</div>
+          <div class="stat-label">FPS</div>
+        </div>
+        <div class="stat-card stat-green">
+          <div class="stat-value" id="camFresh">0</div>
+          <div class="stat-label">Fresh 🟢</div>
+        </div>
+        <div class="stat-card stat-red">
+          <div class="stat-value" id="camDefect">0</div>
+          <div class="stat-label">Defective 🔴</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="camTotal" style="color:var(--accent-yellow);">0</div>
+          <div class="stat-label">Total Detected</div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btnStartCam" onclick="startWebcam()">📷 Start Webcam</button>
+        <button class="btn btn-danger" id="btnStopCam" onclick="stopWebcam()" disabled>⏹ Stop</button>
+        <button class="btn btn-secondary" id="btnScreenshot" onclick="takeScreenshot()" disabled>📸 Screenshot</button>
+        <select id="cameraSelect" style="background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:8px 14px;font-size:0.82rem;">
+          <option value="">Select Camera</option>
+        </select>
+      </div>
+
+      <!-- Video container -->
+      <div class="webcam-container" id="webcamContainer">
+        <div class="webcam-hud">
+          <div class="webcam-title">🍊 Fruit Quality Inspector</div>
+          <div class="webcam-stats">
+            <span class="webcam-stat webcam-stat-fresh" id="hudFresh">Fresh: 0</span>
+            <span class="webcam-stat webcam-stat-defective" id="hudDefect">Defective: 0</span>
+          </div>
+          <span class="live-dot" id="liveDot" style="display:none;">Live</span>
+        </div>
+
+        <div class="webcam-offline" id="webcamOffline">
+          <span class="cam-icon">🎥</span>
+          <p>Camera not active</p>
+          <p style="font-size:0.75rem;">Click <strong>Start Webcam</strong> to begin live inspection</p>
+        </div>
+
+        <video id="webcamVideo" autoplay muted playsinline style="display:none;"></video>
+        <canvas id="webcamCanvas" style="display:none;"></canvas>
+      </div>
+
+      <!-- Notes -->
+      <div class="card" style="margin-top:16px; border-color:rgba(79,195,247,0.2); background:rgba(79,195,247,0.04);">
+        <p style="font-size:0.82rem; color:var(--text-secondary);">
+          💡 <strong style="color:var(--accent-blue);">How it works:</strong>
+          The browser captures your webcam feed. Every 3 frames, the system runs a simulated YOLO detection pass on the canvas
+          and classifies each detected fruit region with the CNN model. Hold a fruit up to the camera to inspect it.
+          Press <kbd style="background:rgba(255,255,255,0.1); padding:1px 6px; border-radius:4px; font-family:monospace;">S</kbd> for screenshot.
+        </p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
